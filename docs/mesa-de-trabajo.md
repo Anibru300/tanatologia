@@ -1,4 +1,4 @@
-# Mesa de trabajo — SOMOS CALMA (actualizado 2026-11-30 noche: v1.9.22 PERFIL PÚBLICO del profesional + liga compartible (migración 041). Antes: v1.9.21 DESPLEGADA — LIGA COMPARTIBLE de agenda para profesionales (feedback 3★ de Adriana López Olmos) + diagnóstico de noviembre: plataforma sana, 10 citas completadas con video real, 4 canceladas normales, 0 citas futuras agendadas. Ver «Jornada 2026-11-30»)
+# Mesa de trabajo — SOMOS CALMA (actualizado 2026-11-30 noche, SESIÓN CERRADA: v1.9.26 en producción — 7 versiones desplegadas hoy (1.9.20→1.9.26): diagnóstico de noviembre (plataforma sana) + LIGA COMPARTIBLE con PERFIL PÚBLICO del profesional (`/psicologo/:id`, migración 041, hero degradado, lightbox, compartir nativo, precios corregidos) + foto de perfil eliminable + FIX DE AUDIO en videollamadas (autoplay + medidor de mic). Los 2 feedbacks de usuarios atendidos. Pendientes de ENVÍO en «Jornada 2026-11-30 → Pendientes al cierre»)
 
 > Documento vivo. Lee SOLO este archivo para retomar contexto entre sesiones.
 > Antes de cada sesión: verificar fecha de este archivo vs. últimos commits (`git log --oneline -5`)
@@ -90,6 +90,14 @@
   3. `DeviceCheck`: **medidor de nivel de micrófono en vivo** ("Di «hola, hola» — la barra debe moverse", AnalyserNode + barra verde) antes de entrar; libera el mic al continuar para que Jitsi lo tome.
 - **Para rastrear futuros reportes:** `SELECT event_type, occurred_at, participant_name FROM video_call_events WHERE appointment_id='…' ORDER BY occurred_at` — ahora incluye autoplay/mic/conexión.
 - tsc ✓, tests 61/61, build ✓.
+
+### 📌 Pendientes al cierre (para la próxima sesión — nada técnico bloqueante, todo es ENVÍO/seguimiento)
+1. **📩 Responder a Adriana López Olmos** (feedback 3★ del 26-nov, su petición YA está construida): su liga personal ya funciona → `https://somos-calma.com/app/#/psicologo/214e312b-0763-42bf-9951-27e2d317ba31`. Enviar desde Admin → Profesionales → Contactar (o Bandeja). Texto sugerido en la conversación de esta sesión. **Ojo:** tiene 0 slots futuros → que publique horarios para que su botón "Agendar" se active.
+2. **📣 Enviar Comunicado a Profesionales** anunciando "Comparte tu perfil": asunto `📣 Nuevo: tu página personal para compartir con tus pacientes` + cuerpo completo YA REDACTADO en la conversación de esta sesión (copiar/pegar en /admin/comunicados, audiencia Profesionales ~46, usar "Ver correo" + prueba al correo propio antes de enviar).
+3. **💬 Enviar WhatsApp a Mtra. Fernanda Pérez / grupo de profesionistas** con el fix de audio (v1.9.26): texto listo en la conversación (causa: autoplay del navegador; ya hay aviso en pantalla + medidor de mic en el prejoin).
+4. **⭐ Marcar feedbacks en /admin/feedback:** el 3★ de Adriana (26-nov) queda resuelto con la liga; el 5★ del 6-nov solo es elogio.
+5. **👀 Vigilar telemetría de audio** unos días: `SELECT event_type, count(*) FROM video_call_events WHERE occurred_at > '2026-11-30' AND event_type LIKE 'DIAG_%' GROUP BY 1` — ver si aparecen `DIAG_AUTOPLAY_BLOCKED`/`DIAG_MIC_ERROR` y si bajan los reportes.
+6. **🧹 Opcional técnico:** migración futura para eliminar las columnas muertas `program_4_price`/`program_6_price` (ya no se muestran en ningún lado; el perfil público calcula ×4/×6 del session_price).
 
 ## Jornada 2026-11-23 (noche completa) — Chequeo de salud + Comunicados con destinatarios exactos (v1.9.19/v1.9.20, migración 040) + 2 campañas enviadas
 
