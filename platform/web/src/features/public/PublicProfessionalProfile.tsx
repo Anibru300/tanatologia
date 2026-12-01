@@ -13,15 +13,19 @@ import { formatMXNCompact } from '@/lib/format'
 import {
   Briefcase,
   Calendar,
+  Check,
   GraduationCap,
   HeartHandshake,
   Languages,
   Quote,
+  Share2,
   ShieldCheck,
   User,
   UserX,
   Video,
   Wallet,
+  X,
+  ZoomIn,
 } from 'lucide-react'
 
 /**
@@ -61,6 +65,24 @@ export function PublicProfessionalProfile() {
   const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
+  const [bioExpanded, setBioExpanded] = useState(false)
+
+  // Lightbox: cerrar con Escape y bloquear el scroll del fondo mientras está abierto.
+  useEffect(() => {
+    if (!photoOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPhotoOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [photoOpen])
 
   useEffect(() => {
     if (!professionalId) {
@@ -146,6 +168,33 @@ export function PublicProfessionalProfile() {
     navigate(`/paciente/agendar?profesional=${profile.id}`)
   }
 
+  // Compartir el perfil (menú nativo del dispositivo; en escritorio sin
+  // soporte, copia la liga al portapapeles).
+  const handleShare = async () => {
+    const url = window.location.href
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `${displayName} — SOMOS CALMA`,
+          text: `Agenda tu sesión con ${firstName} en SOMOS CALMA`,
+          url,
+        })
+      } catch {
+        // El usuario canceló el menú de compartir: sin acción.
+      }
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      setLinkCopied(true)
+      setTimeout(() => setLinkCopied(false), 2000)
+    } catch {
+      // Portapapeles no disponible: sin acción.
+    }
+  }
+
+  const bioIsLong = (profile.bio?.length ?? 0) > 280
+
   return (
     <div className="bg-bg">
       {/* ===== HERO con fondo degradado de marca ===== */}
@@ -155,20 +204,42 @@ export function PublicProfessionalProfile() {
         <div aria-hidden className="absolute -bottom-32 -left-20 w-64 h-64 rounded-full bg-white/5" />
         <div aria-hidden className="absolute top-12 left-[12%] w-20 h-20 rounded-full bg-white/5" />
 
-        <div className="relative container-calma max-w-2xl pt-12 pb-24 text-center">
-          <div className="inline-block rounded-full p-1.5 bg-white/20 shadow-xl">
+        <div className="relative container-calma max-w-2xl pt-12 pb-24 text-center animate-fade-in">
+          {/* Compartir perfil (menú nativo o copiar liga) */}
+          <button
+            type="button"
+            onClick={handleShare}
+            className="absolute top-4 right-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25 transition-colors"
+            aria-label="Compartir este perfil"
+          >
+            {linkCopied ? <Check size={13} /> : <Share2 size={13} />}
+            {linkCopied ? '¡Liga copiada!' : 'Compartir'}
+          </button>
+
+          {/* Foto: clic para verla en grande */}
+          <button
+            type="button"
+            onClick={() => profile.avatar_url && setPhotoOpen(true)}
+            className={`relative inline-block rounded-full p-1.5 bg-white/20 shadow-xl transition-transform ${profile.avatar_url ? 'cursor-zoom-in hover:scale-[1.03]' : 'cursor-default'}`}
+            aria-label={profile.avatar_url ? `Ver foto de ${displayName} en grande` : undefined}
+          >
             {profile.avatar_url ? (
               <img
                 src={profile.avatar_url}
                 alt={displayName}
-                className="w-28 h-28 rounded-full object-cover ring-2 ring-white/60"
+                className="w-36 h-36 sm:w-44 sm:h-44 rounded-full object-cover ring-2 ring-white/60"
               />
             ) : (
-              <div className="w-28 h-28 rounded-full bg-white/90 ring-2 ring-white/60 flex items-center justify-center text-3xl font-bold text-primary-dark">
+              <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-white/90 ring-2 ring-white/60 flex items-center justify-center text-4xl font-bold text-primary-dark">
                 {initials(profile.full_name)}
               </div>
             )}
-          </div>
+            {profile.avatar_url && (
+              <span className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-white text-primary-dark flex items-center justify-center shadow-md">
+                <ZoomIn size={16} />
+              </span>
+            )}
+          </button>
 
           <h1 className="text-white text-2xl sm:text-3xl font-bold mt-4 drop-shadow-sm">
             {displayName}
@@ -228,7 +299,7 @@ export function PublicProfessionalProfile() {
             profesional (las columnas program_*_price tienen defaults viejos
             que el profesional no edita y no cuadran con su precio real). */}
         {profile.session_price !== null && (
-          <Card className="mb-6 shadow-md">
+          <Card className="mb-6 shadow-md animate-fade-up">
             <CardContent className="p-6">
               <SectionTitle icon={Wallet}>Precios</SectionTitle>
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
@@ -268,13 +339,26 @@ export function PublicProfessionalProfile() {
 
         {/* Sobre mí */}
         {(profile.bio || profile.approach) && (
-          <Card className="mb-6 shadow-md">
+          <Card className="mb-6 shadow-md animate-fade-up" style={{ animationDelay: '90ms' }}>
             <CardContent className="p-6">
               <SectionTitle icon={User}>Sobre {firstName}</SectionTitle>
               {profile.bio && (
-                <p className="text-sm text-text-light leading-relaxed whitespace-pre-line">
-                  {profile.bio}
-                </p>
+                <>
+                  <p
+                    className={`text-sm text-text-light leading-relaxed whitespace-pre-line ${bioIsLong && !bioExpanded ? 'line-clamp-4' : ''}`}
+                  >
+                    {profile.bio}
+                  </p>
+                  {bioIsLong && (
+                    <button
+                      type="button"
+                      onClick={() => setBioExpanded((v) => !v)}
+                      className="text-sm font-medium text-primary-dark hover:underline mt-1.5"
+                    >
+                      {bioExpanded ? 'Leer menos' : 'Leer más'}
+                    </button>
+                  )}
+                </>
               )}
               {profile.approach && (
                 <p className="text-sm text-text-light mt-4">
@@ -287,7 +371,7 @@ export function PublicProfessionalProfile() {
 
         {/* Formación e idiomas */}
         {(profile.education || profile.university || profile.languages.length > 0) && (
-          <Card className="mb-6 shadow-md">
+          <Card className="mb-6 shadow-md animate-fade-up" style={{ animationDelay: '160ms' }}>
             <CardContent className="p-6 space-y-6">
               {(profile.education || profile.university) && (
                 <div>
@@ -323,7 +407,7 @@ export function PublicProfessionalProfile() {
 
         {/* Reseñas */}
         {profile.reviews.length > 0 && (
-          <Card className="mb-6 shadow-md">
+          <Card className="mb-6 shadow-md animate-fade-up" style={{ animationDelay: '220ms' }}>
             <CardContent className="p-6">
               <SectionTitle icon={Quote}>Lo que dicen sus pacientes</SectionTitle>
               <div className="space-y-5">
@@ -369,7 +453,7 @@ export function PublicProfessionalProfile() {
         <div className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur border-t border-border p-4 md:static md:bg-transparent md:backdrop-blur-none md:border-0 md:p-0 md:mt-6">
           {profile.has_availability ? (
             <>
-              <Button size="lg" className="w-full shadow-lg" onClick={handleBook}>
+              <Button size="lg" className="w-full shadow-lg shadow-primary-dark/30" onClick={handleBook}>
                 <Calendar size={20} className="mr-2" />
                 Agendar con {firstName}
               </Button>
@@ -390,6 +474,32 @@ export function PublicProfessionalProfile() {
           )}
         </div>
       </div>
+
+      {/* Lightbox: foto en grande (clic fuera, X o Escape para cerrar) */}
+      {photoOpen && profile.avatar_url && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Foto de ${displayName}`}
+          className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setPhotoOpen(false)}
+        >
+          <button
+            type="button"
+            aria-label="Cerrar foto"
+            className="absolute top-4 right-4 p-2 text-white/80 hover:text-white"
+            onClick={() => setPhotoOpen(false)}
+          >
+            <X size={28} />
+          </button>
+          <img
+            src={profile.avatar_url}
+            alt={displayName}
+            className="max-w-full max-h-[85vh] rounded-md shadow-2xl animate-zoom-in"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   )
 }
