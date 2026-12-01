@@ -237,3 +237,27 @@ export async function uploadAvatar(userId: string, file: File): Promise<string> 
 
   return publicUrl
 }
+
+/** Quita la foto de perfil: limpia profiles.avatar_url y borra el archivo de Storage (best-effort). */
+export async function removeAvatar(userId: string, currentUrl?: string | null): Promise<void> {
+  const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', userId)
+  if (error) {
+    throw friendlyError(error, 'No se pudo eliminar la foto.')
+  }
+
+  // El archivo huérfano ya no es visible una vez limpio avatar_url; el borrado
+  // es best-effort (la política "Users delete own avatar" permite borrar en la
+  // carpeta propia). Se intentan las extensiones conocidas + la de la URL actual.
+  try {
+    const paths = new Set<string>([
+      `${userId}/avatar.jpg`,
+      `${userId}/avatar.png`,
+      `${userId}/avatar.webp`,
+    ])
+    const match = currentUrl?.match(/\/avatars\/([^?]+)/)
+    if (match) paths.add(decodeURIComponent(match[1]))
+    await supabase.storage.from('avatars').remove([...paths])
+  } catch {
+    // sin-op intencional
+  }
+}

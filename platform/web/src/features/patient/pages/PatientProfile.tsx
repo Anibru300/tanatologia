@@ -5,6 +5,7 @@ import {
   updateProfile,
   updatePatientProfile,
   uploadAvatar,
+  removeAvatar,
 } from '@/features/profiles/profilesService'
 import { AvatarUploader } from '@/features/profiles/AvatarUploader'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card'
@@ -88,6 +89,12 @@ export function PatientProfile() {
     setAvatarUrl(url)
   }
 
+  const handleAvatarRemove = async () => {
+    if (!user) return
+    await removeAvatar(user.id, avatarUrl)
+    setAvatarUrl(null)
+  }
+
   const handleSave = async () => {
     if (!user) return
     setSaveStatus('saving')
@@ -160,7 +167,7 @@ export function PatientProfile() {
         <Card className="mb-6">
           <CardContent className="p-6">
             <div className="flex flex-col md:flex-row items-center gap-6">
-              <AvatarUploader avatarUrl={avatarUrl} fullName={fullName} onUpload={handleAvatarUpload} />
+              <AvatarUploader avatarUrl={avatarUrl} fullName={fullName} onUpload={handleAvatarUpload} onRemove={handleAvatarRemove} />
               <div className="text-center md:text-left">
                 <h2 className="text-xl font-bold text-text">{fullName || 'Tu nombre'}</h2>
                 <p className="text-text-light">Paciente</p>

@@ -5,6 +5,7 @@ import {
   updateProfile,
   updateProfessionalProfile,
   uploadAvatar,
+  removeAvatar,
   VerificationStatus,
 } from '@/features/profiles/profilesService'
 import { AvatarUploader } from '@/features/profiles/AvatarUploader'
@@ -16,7 +17,7 @@ import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
 import { Select } from '@/components/ui/Select'
 import { Badge } from '@/components/ui/Badge'
-import { AlertCircle, Check, Copy, Link2, Loader2, ShieldCheck } from 'lucide-react'
+import { AlertCircle, Check, Copy, Link2, Loader2, Share2, ShieldCheck } from 'lucide-react'
 import { normalizeMxPhone } from '@/lib/phone'
 import { buildProfileShareLink } from '@/lib/shareLink'
 
@@ -136,6 +137,12 @@ export function ProfessionalProfile() {
     setAvatarUrl(url)
   }
 
+  const handleAvatarRemove = async () => {
+    if (!user) return
+    await removeAvatar(user.id, avatarUrl)
+    setAvatarUrl(null)
+  }
+
   const handleSave = async () => {
     if (!user) return
     setSaveStatus('saving')
@@ -227,6 +234,21 @@ export function ProfessionalProfile() {
     }
   }
 
+  // Compartir nativo del dispositivo (WhatsApp, Facebook, correo, etc.) —
+  // disponible sobre todo en móvil/PWA; en escritorio puede no existir.
+  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  const handleShareLink = async () => {
+    try {
+      await navigator.share({
+        title: 'Mi perfil en SOMOS CALMA',
+        text: 'Agenda tu sesión conmigo en SOMOS CALMA',
+        url: shareLink,
+      })
+    } catch {
+      // El usuario canceló el menú de compartir: sin acción.
+    }
+  }
+
   return (
     <div className="section-calma">
       <div className="container-calma max-w-3xl">
@@ -238,7 +260,7 @@ export function ProfessionalProfile() {
         <Card className="mb-6">
           <CardContent className="p-6">
             <div className="flex flex-col md:flex-row items-center gap-6">
-              <AvatarUploader avatarUrl={avatarUrl} fullName={fullName} onUpload={handleAvatarUpload} />
+              <AvatarUploader avatarUrl={avatarUrl} fullName={fullName} onUpload={handleAvatarUpload} onRemove={handleAvatarRemove} />
               <div className="text-center md:text-left">
                 <h2 className="text-xl font-bold text-text">
                   {professionalTitle ? `${professionalTitle} ` : ''}
@@ -277,14 +299,23 @@ export function ProfessionalProfile() {
                   className="flex-1 text-sm"
                   aria-label="Liga de tu perfil para compartir"
                 />
-                <Button type="button" variant="outline" onClick={handleCopyLink} className="shrink-0">
-                  {linkCopied ? <Check size={16} className="mr-2" /> : <Copy size={16} className="mr-2" />}
-                  {linkCopied ? '¡Liga copiada!' : 'Copiar liga'}
-                </Button>
+                <div className="flex gap-2 shrink-0">
+                  {canNativeShare && (
+                    <Button type="button" onClick={handleShareLink} className="flex-1 sm:flex-none">
+                      <Share2 size={16} className="mr-2" />
+                      Compartir liga
+                    </Button>
+                  )}
+                  <Button type="button" variant="outline" onClick={handleCopyLink} className="flex-1 sm:flex-none">
+                    {linkCopied ? <Check size={16} className="mr-2" /> : <Copy size={16} className="mr-2" />}
+                    {linkCopied ? '¡Copiada!' : 'Copiar liga'}
+                  </Button>
+                </div>
               </div>
               <p className="text-xs text-muted mt-3">
-                Consejo: compártela por WhatsApp con tus pacientes. Para aparecer disponible
-                necesitas mantener horarios publicados en "Disponibilidad".
+                Compártela por WhatsApp, Facebook o donde prefieras: quien la abra verá tu perfil
+                y podrá agendar contigo. Para aparecer disponible necesitas mantener horarios
+                publicados en "Disponibilidad".
               </p>
             </CardContent>
           </Card>

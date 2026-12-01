@@ -6,7 +6,7 @@
 
 ## 1. Estado actual (producción)
 
-- **Versión:** `1.9.22-beta.1` **DESPLEGADA** (commit `fd1383b` + build automático; workflows build+pages success; producción verificada con capturas headless contra somos-calma.com — perfil público `/psicologo/:id` + migración 041, ver «Jornada 2026-11-30» §2). **Anterior:** `1.9.21` (`9914663`).
+- **Versión:** `1.9.23-beta.1` (foto perfil cambiar/eliminar + Compartir liga nativo, ver «Jornada 2026-11-30» §3). **Anterior:** `1.9.22-beta.1` **DESPLEGADA** (commit `fd1383b` + build automático; workflows build+pages success; producción verificada con capturas headless contra somos-calma.com — perfil público `/psicologo/:id` + migración 041, ver «Jornada 2026-11-30» §2). **Anterior:** `1.9.21` (`9914663`).
 - **Migración más reciente en Cloud: 041** (`get_public_professional_profile`, RPC pública anon para el perfil compartible, 30-nov; requirió `NOTIFY pgrst, 'reload schema'` para que PostgREST la viera). Ninguna pendiente.
 - **Citas (diagnóstico 30-nov):** noviembre = 14 agendadas → 10 completadas (TODAS con video real verificado vía webhook, 27 joins/27 leaves), 4 canceladas (todas ANTES de la sesión, ninguna con eventos de video — cancelaciones normales de usuarios, no fallas). **0 citas futuras agendadas al 30-nov** (última: 25-nov; la del 26-nov se canceló). 283 slots futuros publicados pero solo de 6 profesionales. 90 usuarios (+20 en nov).
 - **Versión anterior:** `1.9.7-beta.1`. **botón "Reportar un problema"** en el dashboard principal de paciente y profesional — abre `ReportProblemModal` (`src/components/ReportProblemModal.tsx`): selector de tipo de falla (videollamada/citas/archivos/cuenta/otro) + descripción; envía vía `support-request` con asunto `[Problema] …` + navegador/fecha del usuario → cae en Soporte/Bandeja del admin y se responde al correo. Anterior: 1.9.6 fix `frame-src` de la meta-CSP (bloqueaba vista previa de PDFs de profesionales, correos HTML de la Bandeja y Daily.co — "Este contenido está bloqueado").
@@ -47,6 +47,13 @@
 - **Plataforma técnicamente sana:** 0 fallas de video (las 10 completadas de nov tienen eventos reales JaaS), 0 dobles reservas, correos/WhatsApp/crons operando, comunicados del 23-nov con 0 fallos (20+33+15).
 - **Cancelaciones normales:** 4/14 del mes, todas previas a la sesión; Veronica canceló 2 veces pero completó 3 (reprogramación de paciente, no bug).
 - **Puntos de atención (negocio, no bugs):** 0 citas futuras agendadas al 30-nov; demanda concentrada (Berenice ≈60% de las citas); 2 feedbacks sin revisar (6-nov 5★ y 26-nov 3★).
+
+### 3. v1.9.23 — Foto de perfil (cambiar/eliminar) + botón "Compartir liga" nativo
+**Pedido del dueño:** en Mi perfil: opciones explícitas de cambiar/eliminar foto, y en vez de solo copiar la liga, botón "Compartir liga" para celular (WhatsApp, Facebook, etc.).
+- **`removeAvatar(userId, currentUrl)`** en `profilesService`: pone `profiles.avatar_url = null` y borra el archivo del bucket `avatars` (best-effort; la política "Users delete own avatar" de la migración 005 ya lo permitía — sin migración nueva).
+- **`AvatarUploader`:** nuevos botones de texto "Cambiar foto"/"Subir foto" y "Eliminar foto" (este último solo si hay foto y se pasa la nueva prop opcional `onRemove`; confirma con `ConfirmDialog` destructive). Conectado en **ProfessionalProfile y PatientProfile** (ambos roles pueden eliminar su foto).
+- **"Compartir liga"** en la tarjeta "Comparte tu perfil": usa **Web Share API** (`navigator.share` con título+texto+url → menú nativo con WhatsApp/Facebook/correo); el botón solo se renderiza si el navegador lo soporta (móvil/PWA; en desktop puede no estar). "Copiar liga" se conserva siempre como respaldo. Texto de ayuda actualizado.
+- tsc ✓, tests 57/57, build ✓.
 
 ### 2. v1.9.22 — Perfil PÚBLICO del profesional (el dueño probó v1.9.21 y pidió landing con perfil, no ir directo al registro)
 - **Nueva página pública sin login `/app/#/psicologo/<id>`** (`src/features/public/PublicProfessionalProfile.tsx`, lazy + PortalSuspense): foto, nombre+título, insignia "Profesionista verificado", cédula, especialidades, rating, precios (sesión + programas), bio/experiencia/enfoque, formación/idiomas, últimas 5 reseñas y **CTA fija abajo en móvil "Agendar con {nombre}"**. Si no tiene horarios → botón deshabilitado con nota "aún no tiene horarios publicados" (caso Adriana hoy). Liga inválida → "Este perfil no está disponible".
