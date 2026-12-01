@@ -1,4 +1,4 @@
-# Mesa de trabajo — SOMOS CALMA (actualizado 2026-11-30 noche: v1.9.21 lista para deploy — LIGA COMPARTIBLE de agenda para profesionales (feedback 3★ de Adriana López Olmos) + diagnóstico de noviembre: plataforma sana, 10 citas completadas con video real, 4 canceladas normales, 0 citas futuras agendadas. Ver «Jornada 2026-11-30»)
+# Mesa de trabajo — SOMOS CALMA (actualizado 2026-11-30 noche: v1.9.21 DESPLEGADA — LIGA COMPARTIBLE de agenda para profesionales (feedback 3★ de Adriana López Olmos) + diagnóstico de noviembre: plataforma sana, 10 citas completadas con video real, 4 canceladas normales, 0 citas futuras agendadas. Ver «Jornada 2026-11-30»)
 
 > Documento vivo. Lee SOLO este archivo para retomar contexto entre sesiones.
 > Antes de cada sesión: verificar fecha de este archivo vs. últimos commits (`git log --oneline -5`)
@@ -6,7 +6,7 @@
 
 ## 1. Estado actual (producción)
 
-- **Versión:** `1.9.21-beta.1` **LISTA PARA DEPLOY** (liga compartible de agenda, ver «Jornada 2026-11-30»; tsc ✓, tests 57/57, build ✓ — falta commit+push). **En producción:** `1.9.20-beta.1` (commits `8896bbb` + `813a95d`, push 2026-11-23).
+- **Versión:** `1.9.21-beta.1` **DESPLEGADA** (commit `9914663` + build `da034bc`, push 2026-11-30 noche; workflows success, producción verificada sirviendo `index-DKF8G7BV.js` con la liga compartible). **Anterior:** `1.9.20` (`813a95d`).
 - **Migración más reciente en Cloud: 040** (`email_broadcasts.only_emails`, 23-nov). Ninguna pendiente.
 - **Citas (diagnóstico 30-nov):** noviembre = 14 agendadas → 10 completadas (TODAS con video real verificado vía webhook, 27 joins/27 leaves), 4 canceladas (todas ANTES de la sesión, ninguna con eventos de video — cancelaciones normales de usuarios, no fallas). **0 citas futuras agendadas al 30-nov** (última: 25-nov; la del 26-nov se canceló). 283 slots futuros publicados pero solo de 6 profesionales. 90 usuarios (+20 en nov).
 - **Versión anterior:** `1.9.7-beta.1`. **botón "Reportar un problema"** en el dashboard principal de paciente y profesional — abre `ReportProblemModal` (`src/components/ReportProblemModal.tsx`): selector de tipo de falla (videollamada/citas/archivos/cuenta/otro) + descripción; envía vía `support-request` con asunto `[Problema] …` + navegador/fecha del usuario → cae en Soporte/Bandeja del admin y se responde al correo. Anterior: 1.9.6 fix `frame-src` de la meta-CSP (bloqueaba vista previa de PDFs de profesionales, correos HTML de la Bandeja y Daily.co — "Este contenido está bloqueado").
