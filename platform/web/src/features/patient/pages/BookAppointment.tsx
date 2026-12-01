@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card'
 import { Skeleton, SkeletonCards } from '@/components/ui/Skeleton'
 import { Alert } from '@/components/ui/Alert'
@@ -20,6 +20,7 @@ import {
   type AvailabilitySlot,
 } from '@/features/availability/availabilityService'
 import { sendEmail } from '@/lib/email'
+import { BOOKING_LINK_PARAM } from '@/lib/shareLink'
 import { brandedEmail, emailDetailRow, emailDetailsTable } from '@/lib/emailTemplate'
 import { formatMXN } from '@/lib/format'
 
@@ -72,9 +73,11 @@ export function BookAppointment() {
   const location = useLocation()
   const { user } = useAuth()
 
-  // Terapeuta (y plan) preseleccionados desde el chat/directorio (state de navegación).
+  // Terapeuta (y plan) preseleccionados desde el chat/directorio (state de navegación)
+  // o desde la liga compartida por el profesional (?profesional=<id> en la URL).
+  const [searchParams] = useSearchParams()
   const navState = location.state as { therapistId?: string; sessionType?: string } | null
-  const preselectedTherapistId = navState?.therapistId || null
+  const preselectedTherapistId = navState?.therapistId || searchParams.get(BOOKING_LINK_PARAM) || null
   const preselectedSessionType: SessionType | null =
     navState?.sessionType === 'program_4' || navState?.sessionType === 'program_6'
       ? navState.sessionType
@@ -91,6 +94,7 @@ export function BookAppointment() {
   const [therapists, setTherapists] = useState<ProfessionalProfile[]>([])
   const [loadingTherapists, setLoadingTherapists] = useState(true)
   const [therapistsError, setTherapistsError] = useState('')
+  const [preselectedUnavailable, setPreselectedUnavailable] = useState(false)
 
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -112,12 +116,19 @@ export function BookAppointment() {
       .then((data) => {
         setTherapists(data)
         setLoadingTherapists(false)
+        // Liga compartida con profesional sin agenda visible (sin horarios,
+        // no verificado u oculto): avisar y dejar elegir otro terapeuta.
+        if (preselectedTherapistId && !data.some((t) => t.id === preselectedTherapistId)) {
+          setSelectedTherapist(null)
+          setPreselectedUnavailable(true)
+          setStep(0)
+        }
       })
       .catch((err) => {
         setTherapistsError(err instanceof Error ? err.message : 'Error cargando terapeutas')
         setLoadingTherapists(false)
       })
-  }, [])
+  }, [preselectedTherapistId])
 
   // Cargar los horarios libres del terapeuta seleccionado (próximos 60 días).
   useEffect(() => {
@@ -323,7 +334,7 @@ export function BookAppointment() {
                     setConfirmed(false)
                     setSelectedDate('')
                     setSelectedTime('')
-                    setStep(preselectedTherapistId ? 2 : 0)
+                    setStep(selectedTherapist ? 2 : 0)
                   }}
                 >
                   Agendar otra cita
@@ -350,6 +361,13 @@ export function BookAppointment() {
         <div className="mb-10">
           <Stepper steps={steps} currentStep={step} />
         </div>
+
+        {preselectedUnavailable && (
+          <Alert variant="info" className="p-4 rounded-sm mb-6">
+            El profesionista de esta liga no tiene horarios disponibles por ahora. Puedes elegir a
+            otro terapeuta del listado o intentar más tarde.
+          </Alert>
+        )}
 
         {step === 0 && (
           <Card>

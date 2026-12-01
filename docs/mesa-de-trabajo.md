@@ -1,4 +1,4 @@
-# Mesa de trabajo — SOMOS CALMA (actualizado 2026-11-24 madrugada: v1.9.20 en producción. Hoy: chequeo de salud completo + Comunicados con destinatarios exactos guardados (040) + botón "Ver correo". Las 2 campañas a profesionistas fueron ENVIADAS por el dueño; queda PRECARGADO un comunicado de prueba a 15 pacientes sin citas (pendiente de Ver correo → Enviar mañana). Ver «Jornada 2026-11-23»)
+# Mesa de trabajo — SOMOS CALMA (actualizado 2026-11-30 noche: v1.9.21 lista para deploy — LIGA COMPARTIBLE de agenda para profesionales (feedback 3★ de Adriana López Olmos) + diagnóstico de noviembre: plataforma sana, 10 citas completadas con video real, 4 canceladas normales, 0 citas futuras agendadas. Ver «Jornada 2026-11-30»)
 
 > Documento vivo. Lee SOLO este archivo para retomar contexto entre sesiones.
 > Antes de cada sesión: verificar fecha de este archivo vs. últimos commits (`git log --oneline -5`)
@@ -6,9 +6,9 @@
 
 ## 1. Estado actual (producción)
 
-- **Versión:** `1.9.20-beta.1` **DESPLEGADA** (commits `8896bbb` v1.9.19 + `813a95d` v1.9.20 + builds automáticos, push 2026-11-23 noche; workflows success, producción verificada en vivo). **Anterior:** `1.9.18` (`c4cdae6`).
+- **Versión:** `1.9.21-beta.1` **LISTA PARA DEPLOY** (liga compartible de agenda, ver «Jornada 2026-11-30»; tsc ✓, tests 57/57, build ✓ — falta commit+push). **En producción:** `1.9.20-beta.1` (commits `8896bbb` + `813a95d`, push 2026-11-23).
 - **Migración más reciente en Cloud: 040** (`email_broadcasts.only_emails`, 23-nov). Ninguna pendiente.
-- **Citas:** 6 completadas / 2 confirmadas futuras / 2 canceladas en 14 días. Próximas: 24-nov 18:00 (LUIS ENRIQUE×Lorena) y 26-nov 21:00 (Veronica×Berenice).
+- **Citas (diagnóstico 30-nov):** noviembre = 14 agendadas → 10 completadas (TODAS con video real verificado vía webhook, 27 joins/27 leaves), 4 canceladas (todas ANTES de la sesión, ninguna con eventos de video — cancelaciones normales de usuarios, no fallas). **0 citas futuras agendadas al 30-nov** (última: 25-nov; la del 26-nov se canceló). 283 slots futuros publicados pero solo de 6 profesionales. 90 usuarios (+20 en nov).
 - **Versión anterior:** `1.9.7-beta.1`. **botón "Reportar un problema"** en el dashboard principal de paciente y profesional — abre `ReportProblemModal` (`src/components/ReportProblemModal.tsx`): selector de tipo de falla (videollamada/citas/archivos/cuenta/otro) + descripción; envía vía `support-request` con asunto `[Problema] …` + navegador/fecha del usuario → cae en Soporte/Bandeja del admin y se responde al correo. Anterior: 1.9.6 fix `frame-src` de la meta-CSP (bloqueaba vista previa de PDFs de profesionales, correos HTML de la Bandeja y Daily.co — "Este contenido está bloqueado").
 - **Fase:** Beta 1.0 en operación con usuarios reales. **Regla: no agregar funcionalidades nuevas por iniciativa propia.** Documento operativo: `BETA-OPERATIONS.md`. Backlog pospuesto: `docs/backlog-post-beta.md`.
 - **Modelo de cobro vigente (2026-10-02; sesión de 60 min desde el 18-10):** cada profesional define su precio por consulta en un rango **$150–$350 MXN** (`professional_profiles.session_price`, centavos, CHECK 15000–35000, migración 025, default NULL). El paciente **paga directamente al profesional** (transferencia). **La plataforma no procesa cobros ni cobra comisiones.** Decisión del cliente (2026-10-02): los textos **no mencionan cuándo se paga** — el momento/forma de pago lo acuerdan profesional y paciente entre ellos; nosotros solo mostramos el precio. No queda ningún texto de "gratis" en sitio/app (solo líneas de crisis y comentarios internos).
@@ -40,6 +40,22 @@
 - **PWA:** instalable (Android/iOS), service worker con banner "Nueva versión disponible", botón "Instalar app" en portales y banner en login.
 
 **EXTRA (misma sesión, mismo dueño):** migración de fuentes del sitio estático a Poppins auto-alojado (pendiente 3z). Los 4 woff2 (400/500/600/700, ~22 KB, mismos archivos que la app) copiados a `assets/fonts/`; `@font-face` en main.css; los 3 links de Google Fonts (2 preconnect + css2) reemplazados por 2 preloads locales en las 16 páginas (script `.tools/review/local_fonts.py`). El peso 800 no se usa en el CSS estático (solo 500/700 + 400/600 vía variables). Verificado con Chrome headless **bloqueando fonts.googleapis/gstatic**: las 4 fuentes cargan locales y el render es idéntico. La meta-CSP sigue permitiendo gstatic (inofensivo; limpieza opcional futura).
+
+## Jornada 2026-11-30 (noche) — Diagnóstico de noviembre + Liga compartible de agenda (v1.9.21)
+
+### 0. Diagnóstico solicitado por el dueño (solo lectura, producción)
+- **Plataforma técnicamente sana:** 0 fallas de video (las 10 completadas de nov tienen eventos reales JaaS), 0 dobles reservas, correos/WhatsApp/crons operando, comunicados del 23-nov con 0 fallos (20+33+15).
+- **Cancelaciones normales:** 4/14 del mes, todas previas a la sesión; Veronica canceló 2 veces pero completó 3 (reprogramación de paciente, no bug).
+- **Puntos de atención (negocio, no bugs):** 0 citas futuras agendadas al 30-nov; demanda concentrada (Berenice ≈60% de las citas); 2 feedbacks sin revisar (6-nov 5★ y 26-nov 3★).
+
+### 1. v1.9.21 — Liga compartible de agenda (responde al feedback 3★ de Adriana López Olmos)
+**Petición de la profesional:** poder compartir la liga de su perfil con sus pacientes y futuros pacientes para que agenden.
+- **`src/lib/shareLink.ts`** (nuevo, 8 tests): `buildBookingShareLink(id)` → `https://somos-calma.com/app/#/paciente/agendar?profesional=<id>`; `sanitizeNextPath`/`nextPathForRole` validan el retorno `?next=` (solo rutas internas del portal del rol — sin open redirects).
+- **`ProtectedRoute`:** al redirigir a login preserva el destino (`?next=`). **Login/Register:** honran `?next=` si pertenece al portal del rol; el link "Regístrate" del login propaga `role`+`next`.
+- **`BookAppointment`:** lee `?profesional=` de la URL (además del state de navegación); si el profesional no está agendable (sin horarios/no verificado/oculto) muestra Alert y deja elegir otro terapeuta.
+- **Portal profesional → Mi perfil:** tarjeta "Comparte tu perfil" (solo si está verificado) con la liga de solo lectura + botón "Copiar liga" (clipboard con feedback "¡Liga copiada!").
+- **Decisión del dueño:** se implementó Nivel 1 (liga de agenda directa). Nivel 2 (página pública del profesional sin login, tipo /psicologo/slug con bio/precio/reseñas) queda como opción futura — requeriría RPC pública + slug.
+- **⚠️ Adriana hoy:** verificada y visible pero con **0 slots futuros** → no aparece en el directorio ni su liga funcionaría; debe publicar horarios en Disponibilidad. Respuesta para ella redactada en la conversación de esta sesión (enviar desde Admin → Profesionales → Contactar, incluyendo su liga `?profesional=214e312b-0763-42bf-9951-27e2d317ba31` DESPUÉS del deploy y de que publique horarios).
 
 ## Jornada 2026-11-23 (noche completa) — Chequeo de salud + Comunicados con destinatarios exactos (v1.9.19/v1.9.20, migración 040) + 2 campañas enviadas
 

@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Suspense, lazy } from 'react'
 import { useAuth } from '@/features/auth/useAuth'
 import { RootLayout } from '@/app/layouts/RootLayout'
@@ -177,6 +177,7 @@ import type { UserRole } from '@/features/auth/types'
 
 function ProtectedRoute({ role, children }: { role: UserRole; children: React.ReactNode }) {
   const { user, isLoading } = useAuth()
+  const location = useLocation()
 
   if (isLoading) {
     return (
@@ -187,7 +188,10 @@ function ProtectedRoute({ role, children }: { role: UserRole; children: React.Re
   }
 
   if (!user) {
-    return <Navigate to={`/login?role=${role}`} replace />
+    // Preserva el destino (ej. liga compartida de agenda ?profesional=)
+    // para retomarlo tras login/registro. Se valida con sanitizeNextPath.
+    const next = encodeURIComponent(location.pathname + location.search)
+    return <Navigate to={`/login?role=${role}&next=${next}`} replace />
   }
 
   if (user.role !== role) {

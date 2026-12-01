@@ -16,8 +16,9 @@ import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
 import { Select } from '@/components/ui/Select'
 import { Badge } from '@/components/ui/Badge'
-import { AlertCircle, Loader2, ShieldCheck } from 'lucide-react'
+import { AlertCircle, Check, Copy, Link2, Loader2, ShieldCheck } from 'lucide-react'
 import { normalizeMxPhone } from '@/lib/phone'
+import { buildBookingShareLink } from '@/lib/shareLink'
 
 const TITLE_OPTIONS = [
   { value: '', label: 'Selecciona una opción' },
@@ -78,6 +79,8 @@ export function ProfessionalProfile() {
   const [education, setEducation] = useState('')
   const [sessionPrice, setSessionPrice] = useState('')
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>('pending')
+  const [professionalProfileId, setProfessionalProfileId] = useState<string | null>(null)
+  const [linkCopied, setLinkCopied] = useState(false)
 
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [saveMessage, setSaveMessage] = useState('')
@@ -96,6 +99,7 @@ export function ProfessionalProfile() {
         setPhone(profile.phone || '')
         setAvatarUrl(profile.avatar_url)
         if (professionalProfile) {
+          setProfessionalProfileId(professionalProfile.id)
           setProfessionalTitle(professionalProfile.professional_title || '')
           setLicenseNumber(professionalProfile.license_number || '')
           setUniversity(professionalProfile.university || '')
@@ -211,6 +215,17 @@ export function ProfessionalProfile() {
   }
 
   const badge = VERIFICATION_BADGES[verificationStatus]
+  const shareLink = professionalProfileId ? buildBookingShareLink(professionalProfileId) : ''
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareLink)
+      setLinkCopied(true)
+      setTimeout(() => setLinkCopied(false), 2500)
+    } catch {
+      // Portapapeles no disponible (permisos): el input es seleccionable manualmente.
+    }
+  }
 
   return (
     <div className="section-calma">
@@ -240,6 +255,40 @@ export function ProfessionalProfile() {
             </div>
           </CardContent>
         </Card>
+
+        {verificationStatus === 'verified' && shareLink && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Link2 size={20} className="text-primary-dark" />
+                Comparte tu perfil
+              </CardTitle>
+              <CardDescription>
+                Envía esta liga a tus pacientes: al abrirla podrán crear su cuenta (o entrar a la
+                suya) y agendar directamente contigo.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Input
+                  readOnly
+                  value={shareLink}
+                  onFocus={(e) => e.target.select()}
+                  className="flex-1 text-sm"
+                  aria-label="Liga de tu perfil para compartir"
+                />
+                <Button type="button" variant="outline" onClick={handleCopyLink} className="shrink-0">
+                  {linkCopied ? <Check size={16} className="mr-2" /> : <Copy size={16} className="mr-2" />}
+                  {linkCopied ? '¡Liga copiada!' : 'Copiar liga'}
+                </Button>
+              </div>
+              <p className="text-xs text-muted mt-3">
+                Consejo: compártela por WhatsApp con tus pacientes. Para aparecer disponible
+                necesitas mantener horarios publicados en "Disponibilidad".
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
         <Card className="mb-6">
           <CardHeader>

@@ -11,10 +11,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { User, Stethoscope, CheckCircle } from 'lucide-react'
 import { normalizeMxPhone } from '@/lib/phone'
 import { recordSignupAcceptances } from '@/lib/legalAcceptances'
+import { nextPathForRole } from '@/lib/shareLink'
 
 export function RegisterPage() {
   const [searchParams] = useSearchParams()
   const initialRole: UserRole = searchParams.get('role') === 'professional' ? 'professional' : 'patient'
+  // Destino al que volver tras registrarse (liga compartida de agenda, etc.)
+  const nextParam = searchParams.get('next')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
@@ -70,7 +73,9 @@ export function RegisterPage() {
         void recordSignupAcceptances()
         setSuccess(true)
         setTimeout(() => {
-          navigate(role === 'patient' ? '/paciente/encuesta' : '/profesional')
+          const portal = role === 'patient' ? '/paciente' : '/profesional'
+          const fallback = role === 'patient' ? '/paciente/encuesta' : '/profesional'
+          navigate(nextPathForRole(nextParam, portal) ?? fallback)
         }, 1500)
       } else {
         setNeedsConfirmation(true)

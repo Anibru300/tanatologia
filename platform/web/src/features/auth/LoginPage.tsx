@@ -8,10 +8,13 @@ import { Input } from '@/components/ui/Input'
 import { Label } from '@/components/ui/Label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card'
 import { User, Stethoscope, ShieldCheck } from 'lucide-react'
+import { nextPathForRole } from '@/lib/shareLink'
 
 export function LoginPage() {
   const [searchParams] = useSearchParams()
   const defaultRole = (searchParams.get('role') as UserRole) || 'patient'
+  // Destino al que volver tras entrar (liga compartida de agenda, etc.)
+  const nextParam = searchParams.get('next')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<UserRole>(defaultRole)
@@ -26,7 +29,9 @@ export function LoginPage() {
     setIsLoading(true)
     try {
       await login(email, password, role)
-      navigate(role === 'patient' ? '/paciente' : role === 'professional' ? '/profesional' : '/admin')
+      const portal = role === 'patient' ? '/paciente' : role === 'professional' ? '/profesional' : '/admin'
+      // Solo se honra ?next= si pertenece al portal del rol con el que entró.
+      navigate(nextPathForRole(nextParam, portal) ?? portal)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al iniciar sesión')
     } finally {
@@ -107,7 +112,10 @@ export function LoginPage() {
 
             <div className="mt-6 text-center text-sm text-text-light">
               ¿No tienes cuenta?{' '}
-              <Link to="/register" className="text-primary hover:underline font-medium">
+              <Link
+                to={`/register?role=${role}${nextParam ? `&next=${encodeURIComponent(nextParam)}` : ''}`}
+                className="text-primary hover:underline font-medium"
+              >
                 Regístrate
               </Link>
             </div>
