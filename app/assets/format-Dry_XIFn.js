@@ -1,0 +1,1 @@
+function e(e){return e==null?``:`$${Math.round(e/100).toLocaleString(`es-MX`)} MXN`}function t(e){return e==null?``:`$${Math.round(e/100).toLocaleString(`es-MX`)}`}export{t as n,e as t};
