@@ -80,6 +80,17 @@
 - **Decisión del dueño:** se implementó Nivel 1 (liga de agenda directa). Nivel 2 (página pública del profesional sin login, tipo /psicologo/slug con bio/precio/reseñas) queda como opción futura — requeriría RPC pública + slug.
 - **⚠️ Adriana hoy:** verificada y visible pero con **0 slots futuros** → no aparece en el directorio ni su liga funcionaría; debe publicar horarios en Disponibilidad. Respuesta para ella redactada en la conversación de esta sesión (enviar desde Admin → Profesionales → Contactar, incluyendo su liga `?profesional=214e312b-0763-42bf-9951-27e2d317ba31` DESPUÉS del deploy y de que publique horarios).
 
+### 5. v1.9.26 — Fix reporte de audio en videollamadas (WhatsApp 29-nov: Mtra. Fernanda Pérez, +52 477 838 3745)
+**Reporte:** "sin sonido, en ocasiones se corta"; otra usuaria: "al iniciar la sesión [no se escuchó] y luego ya no".
+- **Evidencia en telemetría (video_call_events):** sesión 11-nov de Fernanda: ~3 min para lograr entrar + salida/reingreso a mitad (14:05→14:07); sesión 25-nov: mute/unmute rápido ×2 (toggles de "¿me escuchas?"). Patrón = autoplay del navegador + dispositivo/red.
+- **Causa #1 identificada:** el navegador silencia el audio remoto al entrar (política de autoplay); Jitsi lo desbloquea al hacer clic dentro del iframe pero el usuario no sabía → "no se escucha al inicio, luego sí".
+- **Fixes (sin migración; la RPC `log_video_diagnostic` acepta los nuevos nombres):**
+  1. `JitsiMeetingRoom`: listener `audioAutoplayBlocked` → **banner visible** "Toca la pantalla de la videollamada para activar el sonido" (auto-oculta 20 s, dismissible) + DIAG `autoplay_blocked`.
+  2. Telemetría ampliada: DIAG `audio_available/unavailable` (audioAvailabilityChanged), `mic_error`, `no_audio_input`, `camera_error`, `connection_interrupted` (listeners inocuos si el SDK no los emite).
+  3. `DeviceCheck`: **medidor de nivel de micrófono en vivo** ("Di «hola, hola» — la barra debe moverse", AnalyserNode + barra verde) antes de entrar; libera el mic al continuar para que Jitsi lo tome.
+- **Para rastrear futuros reportes:** `SELECT event_type, occurred_at, participant_name FROM video_call_events WHERE appointment_id='…' ORDER BY occurred_at` — ahora incluye autoplay/mic/conexión.
+- tsc ✓, tests 61/61, build ✓.
+
 ## Jornada 2026-11-23 (noche completa) — Chequeo de salud + Comunicados con destinatarios exactos (v1.9.19/v1.9.20, migración 040) + 2 campañas enviadas
 
 ### 0. Chequeo de salud (23-nov ~23:20 CDMX, todo operando, sin errores nuevos)

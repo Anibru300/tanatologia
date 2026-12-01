@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { JitsiMeeting, JaaSMeeting } from '@jitsi/react-sdk'
-import { ExternalLink, RefreshCw } from 'lucide-react'
+import { ExternalLink, RefreshCw, VolumeX, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { getJitsiDomain, getJitsiRoomUrl } from '@/lib/video'
 
@@ -57,7 +57,17 @@ export function JitsiMeetingRoom({
 }: JitsiMeetingRoomProps) {
   const [loadState, setLoadState] = useState<LoadState>('loading')
   const [reloadKey, setReloadKey] = useState(0)
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false)
   const apiRef = useRef<JitsiExternalApi | null>(null)
+
+  // El aviso de "toca para activar el sonido" se oculta solo a los 20 s
+  // (el clic del usuario dentro del iframe reanuda el audio; no hay evento
+  // de "desbloqueado" en la API de Jitsi).
+  useEffect(() => {
+    if (!autoplayBlocked) return
+    const t = setTimeout(() => setAutoplayBlocked(false), 20_000)
+    return () => clearTimeout(t)
+  }, [autoplayBlocked])
 
   // Watchdog: si la API no responde en LOAD_TIMEOUT_MS, algo bloqueó el script.
   useEffect(() => {
@@ -177,6 +187,22 @@ export function JitsiMeetingRoom({
       externalApi.addListener('videoMuteStatusChanged', ({ muted }: { muted: boolean }) =>
         onDiagnostic?.(muted ? 'video_muted' : 'video_unmuted', { muted })
       )
+      // El navegador silenció el audio remoto al entrar (política de autoplay):
+      // causa #1 del reporte "al iniciar la sesión no se escucha". Se muestra
+      // un aviso con la instrucción exacta para reactivarlo.
+      externalApi.addListener('audioAutoplayBlocked', () => {
+        setAutoplayBlocked(true)
+        onDiagnostic?.('autoplay_blocked')
+      })
+      // Telemetría ampliada de audio/dispositivo (reporte "sin sonido / se corta"):
+      // los addListener con eventos que la versión del SDK no emita son inocuos.
+      externalApi.addListener('audioAvailabilityChanged', ({ available }: { available: boolean }) =>
+        onDiagnostic?.(available ? 'audio_available' : 'audio_unavailable', { available })
+      )
+      externalApi.addListener('micErrorDetected', () => onDiagnostic?.('mic_error'))
+      externalApi.addListener('noAudioInputDetected', () => onDiagnostic?.('no_audio_input'))
+      externalApi.addListener('cameraError', () => onDiagnostic?.('camera_error'))
+      externalApi.addListener('connectionInterrupted', () => onDiagnostic?.('connection_interrupted'))
     },
     onReadyToClose,
   }
@@ -186,6 +212,25 @@ export function JitsiMeetingRoom({
       {loadState === 'loading' && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-bg-alt">
           <p className="text-text-light">Conectando con la sala…</p>
+        </div>
+      )}
+      {autoplayBlocked && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-[calc(100%-2rem)] max-w-md">
+          <div className="flex items-start gap-3 rounded-md bg-surface border-l-4 border-warning shadow-lg px-4 py-3">
+            <VolumeX size={20} className="shrink-0 mt-0.5 text-warning-dark" />
+            <p className="text-sm text-text flex-1">
+              <strong>Toca la pantalla de la videollamada para activar el sonido.</strong>{' '}
+              Tu navegador lo silenció al entrar (es una protección automática).
+            </p>
+            <button
+              type="button"
+              aria-label="Cerrar aviso de sonido"
+              className="p-1 text-text-light hover:text-text"
+              onClick={() => setAutoplayBlocked(false)}
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
       )}
       {jaas ? (

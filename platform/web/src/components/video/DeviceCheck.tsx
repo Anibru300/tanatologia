@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Mic, MicOff, Video, VideoOff, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Alert'
@@ -26,6 +26,45 @@ interface DeviceCheckProps {
 export function DeviceCheck({ onContinue }: DeviceCheckProps) {
   const [state, setState] = useState<CheckState>('checking')
   const [status, setStatus] = useState<DeviceStatus>({ camera: false, mic: false, denied: false })
+  const [micLevel, setMicLevel] = useState(0)
+  const meterStreamRef = useRef<MediaStream | null>(null)
+  const audioCtxRef = useRef<AudioContext | null>(null)
+  const rafRef = useRef<number>(0)
+
+  // Medidor de nivel del micrófono: el usuario dice «hola, hola» y ve la barra
+  // moverse ANTES de entrar — previene el reporte "entré y no me escuchan"
+  // (mic ocupado por otra app o dispositivo equivocado).
+  const stopMeter = useCallback(() => {
+    cancelAnimationFrame(rafRef.current)
+    meterStreamRef.current?.getTracks().forEach((t) => t.stop())
+    meterStreamRef.current = null
+    void audioCtxRef.current?.close().catch(() => {})
+    audioCtxRef.current = null
+    setMicLevel(0)
+  }, [])
+
+  const startMeter = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      meterStreamRef.current = stream
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      const ctx = new Ctx()
+      audioCtxRef.current = ctx
+      const analyser = ctx.createAnalyser()
+      analyser.fftSize = 256
+      ctx.createMediaStreamSource(stream).connect(analyser)
+      const data = new Uint8Array(analyser.frequencyBinCount)
+      const loop = () => {
+        analyser.getByteFrequencyData(data)
+        const avg = data.reduce((a, b) => a + b, 0) / data.length
+        setMicLevel(Math.min(100, Math.round((avg / 110) * 100)))
+        rafRef.current = requestAnimationFrame(loop)
+      }
+      loop()
+    } catch {
+      // Sin medidor no pasa nada: el chequeo de disponibilidad ya pasó.
+    }
+  }, [])
 
   const runCheck = useCallback(async () => {
     setState('checking')
@@ -79,6 +118,17 @@ export function DeviceCheck({ onContinue }: DeviceCheckProps) {
     runCheck()
   }, [runCheck])
 
+  // Encender el medidor cuando el chequeo terminó con micrófono disponible;
+  // apagarlo al salir de la pantalla o reintentar (Jitsi tomará el mic después).
+  useEffect(() => {
+    if (state === 'done' && status.mic) {
+      void startMeter()
+    } else {
+      stopMeter()
+    }
+    return () => stopMeter()
+  }, [state, status.mic, startMeter, stopMeter])
+
   if (state === 'checking') {
     return <p className="text-text-light text-sm">Revisando tu cámara y micrófono…</p>
   }
@@ -116,8 +166,21 @@ export function DeviceCheck({ onContinue }: DeviceCheckProps) {
           ) : (
             <MicOff size={16} className="text-warning-dark shrink-0" />
           )}
-          <span className="text-text">
+          <span className="text-text flex-1">
             Micrófono: {status.mic ? 'listo' : 'no disponible'}
+            {status.mic && (
+              <span className="block mt-1.5">
+                <span className="block text-xs text-text-light mb-1">
+                  Di «hola, hola» — la barra debe moverse:
+                </span>
+                <span className="block h-2.5 rounded-full bg-bg-alt overflow-hidden">
+                  <span
+                    className={`block h-full rounded-full transition-[width] duration-100 ${micLevel > 5 ? 'bg-success-dark' : 'bg-border'}`}
+                    style={{ width: `${Math.max(micLevel, 2)}%` }}
+                  />
+                </span>
+              </span>
+            )}
           </span>
         </li>
       </ul>
@@ -144,7 +207,10 @@ export function DeviceCheck({ onContinue }: DeviceCheckProps) {
         {!nothingWorks && (
           <Button
             className="gap-2"
-            onClick={() => onContinue({ startWithVideoMuted: !status.camera })}
+            onClick={() => {
+              stopMeter()
+              onContinue({ startWithVideoMuted: !status.camera })
+            }}
           >
             <Video size={18} />
             Entrar a la videollamada
