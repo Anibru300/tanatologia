@@ -9,6 +9,12 @@ import { UpdatePasswordPage } from '@/features/auth/UpdatePasswordPage'
 import { StaticPageRedirect } from '@/app/pages/StaticPageRedirect'
 
 // Lazy-load portals to reduce initial bundle size
+const PublicProfessionalProfile = lazy(() =>
+  import('@/features/public/PublicProfessionalProfile').then((m) => ({
+    default: m.PublicProfessionalProfile,
+  }))
+)
+
 const PatientLayout = lazy(() =>
   import('@/app/layouts/PatientLayout').then((m) => ({ default: m.PatientLayout }))
 )
@@ -223,6 +229,15 @@ export function AppRouter() {
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="recuperar-contrasena" element={<ForgotPasswordPage />} />
+        {/* Perfil público del profesional (destino de la liga compartible) */}
+        <Route
+          path="psicologo/:professionalId"
+          element={
+            <PortalSuspense>
+              <PublicProfessionalProfile />
+            </PortalSuspense>
+          }
+        />
         <Route path="actualizar-contrasena" element={<UpdatePasswordPage />} />
         {/* Legales: una sola fuente de verdad en el sitio estático */}
         <Route

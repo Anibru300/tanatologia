@@ -1,4 +1,4 @@
-# Mesa de trabajo — SOMOS CALMA (actualizado 2026-11-30 noche: v1.9.21 DESPLEGADA — LIGA COMPARTIBLE de agenda para profesionales (feedback 3★ de Adriana López Olmos) + diagnóstico de noviembre: plataforma sana, 10 citas completadas con video real, 4 canceladas normales, 0 citas futuras agendadas. Ver «Jornada 2026-11-30»)
+# Mesa de trabajo — SOMOS CALMA (actualizado 2026-11-30 noche: v1.9.22 PERFIL PÚBLICO del profesional + liga compartible (migración 041). Antes: v1.9.21 DESPLEGADA — LIGA COMPARTIBLE de agenda para profesionales (feedback 3★ de Adriana López Olmos) + diagnóstico de noviembre: plataforma sana, 10 citas completadas con video real, 4 canceladas normales, 0 citas futuras agendadas. Ver «Jornada 2026-11-30»)
 
 > Documento vivo. Lee SOLO este archivo para retomar contexto entre sesiones.
 > Antes de cada sesión: verificar fecha de este archivo vs. últimos commits (`git log --oneline -5`)
@@ -6,8 +6,8 @@
 
 ## 1. Estado actual (producción)
 
-- **Versión:** `1.9.21-beta.1` **DESPLEGADA** (commit `9914663` + build `da034bc`, push 2026-11-30 noche; workflows success, producción verificada sirviendo `index-DKF8G7BV.js` con la liga compartible). **Anterior:** `1.9.20` (`813a95d`).
-- **Migración más reciente en Cloud: 040** (`email_broadcasts.only_emails`, 23-nov). Ninguna pendiente.
+- **Versión:** `1.9.22-beta.1` (perfil público `/psicologo/:id` + migración 041 — ver «Jornada 2026-11-30» §2). **Anterior en producción:** `1.9.21` (`9914663`, liga compartible v1).
+- **Migración más reciente en Cloud: 041** (`get_public_professional_profile`, RPC pública anon para el perfil compartible, 30-nov; requirió `NOTIFY pgrst, 'reload schema'` para que PostgREST la viera). Ninguna pendiente.
 - **Citas (diagnóstico 30-nov):** noviembre = 14 agendadas → 10 completadas (TODAS con video real verificado vía webhook, 27 joins/27 leaves), 4 canceladas (todas ANTES de la sesión, ninguna con eventos de video — cancelaciones normales de usuarios, no fallas). **0 citas futuras agendadas al 30-nov** (última: 25-nov; la del 26-nov se canceló). 283 slots futuros publicados pero solo de 6 profesionales. 90 usuarios (+20 en nov).
 - **Versión anterior:** `1.9.7-beta.1`. **botón "Reportar un problema"** en el dashboard principal de paciente y profesional — abre `ReportProblemModal` (`src/components/ReportProblemModal.tsx`): selector de tipo de falla (videollamada/citas/archivos/cuenta/otro) + descripción; envía vía `support-request` con asunto `[Problema] …` + navegador/fecha del usuario → cae en Soporte/Bandeja del admin y se responde al correo. Anterior: 1.9.6 fix `frame-src` de la meta-CSP (bloqueaba vista previa de PDFs de profesionales, correos HTML de la Bandeja y Daily.co — "Este contenido está bloqueado").
 - **Fase:** Beta 1.0 en operación con usuarios reales. **Regla: no agregar funcionalidades nuevas por iniciativa propia.** Documento operativo: `BETA-OPERATIONS.md`. Backlog pospuesto: `docs/backlog-post-beta.md`.
@@ -47,6 +47,13 @@
 - **Plataforma técnicamente sana:** 0 fallas de video (las 10 completadas de nov tienen eventos reales JaaS), 0 dobles reservas, correos/WhatsApp/crons operando, comunicados del 23-nov con 0 fallos (20+33+15).
 - **Cancelaciones normales:** 4/14 del mes, todas previas a la sesión; Veronica canceló 2 veces pero completó 3 (reprogramación de paciente, no bug).
 - **Puntos de atención (negocio, no bugs):** 0 citas futuras agendadas al 30-nov; demanda concentrada (Berenice ≈60% de las citas); 2 feedbacks sin revisar (6-nov 5★ y 26-nov 3★).
+
+### 2. v1.9.22 — Perfil PÚBLICO del profesional (el dueño probó v1.9.21 y pidió landing con perfil, no ir directo al registro)
+- **Nueva página pública sin login `/app/#/psicologo/<id>`** (`src/features/public/PublicProfessionalProfile.tsx`, lazy + PortalSuspense): foto, nombre+título, insignia "Profesionista verificado", cédula, especialidades, rating, precios (sesión + programas), bio/experiencia/enfoque, formación/idiomas, últimas 5 reseñas y **CTA fija abajo en móvil "Agendar con {nombre}"**. Si no tiene horarios → botón deshabilitado con nota "aún no tiene horarios publicados" (caso Adriana hoy). Liga inválida → "Este perfil no está disponible".
+- **Migración 041 EN CLOUD:** RPC `get_public_professional_profile(uuid)` JSON, SECURITY DEFINER STABLE, grant a **anon**+authenticated; solo profesionales verified+visible (si no, NULL); no expone email/teléfono; reseñas ya son públicas anónimas. **Ojo:** tras crearla hubo que `NOTIFY pgrst, 'reload schema'` (PGRST202 por caché de PostgREST).
+- **La liga compartible ahora apunta al perfil:** `buildProfileShareLink(id)` → `/app/#/psicologo/<id>` (v1.9.21 apuntaba directo al booking). El CTA navega a `/paciente/agendar?profesional=<id>` y ahí sí entra el flujo ?next= de v1.9.21 (login/registro → cae agendando con ese profesional).
+- **Fixes visuales:** `formatMXN` ya incluye "MXN" (estaba duplicado); `QuickExitButton` oculto en `/psicologo/*` (tapaba el CTA fijo en móvil); toast PWA se auto-oculta a los 6 s (sin cambio).
+- **Verificado con capturas headless** (`.tools/review/shot-public-profile.cjs`, 4 capturas móvil/desktop/404 contra `vite preview` + RPC real de Adriana). tsc ✓, tests 57/57, build ✓.
 
 ### 1. v1.9.21 — Liga compartible de agenda (responde al feedback 3★ de Adriana López Olmos)
 **Petición de la profesional:** poder compartir la liga de su perfil con sus pacientes y futuros pacientes para que agenden.

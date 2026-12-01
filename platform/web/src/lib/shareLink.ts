@@ -6,16 +6,18 @@
 export const BOOKING_LINK_PARAM = 'profesional'
 
 /**
- * Construye la liga pública de agenda de un profesional.
- * Con HashRouter queda: https://somos-calma.com/app/#/paciente/agendar?profesional=<id>
+ * Construye la liga pública del perfil de un profesional.
+ * Con HashRouter queda: https://somos-calma.com/app/#/psicologo/<id>
+ * La página muestra su perfil (foto, bio, precios, reseñas) sin pedir login
+ * y tiene el botón "Agendar" que lleva al booking ya preseleccionado.
  */
-export function buildBookingShareLink(
+export function buildProfileShareLink(
   professionalProfileId: string,
   origin: string = typeof window !== 'undefined' ? window.location.origin : '',
   base: string = import.meta.env.BASE_URL
 ): string {
   const normalizedBase = base.endsWith('/') ? base : `${base}/`
-  return `${origin}${normalizedBase}#/paciente/agendar?${BOOKING_LINK_PARAM}=${professionalProfileId}`
+  return `${origin}${normalizedBase}#/psicologo/${professionalProfileId}`
 }
 
 /**

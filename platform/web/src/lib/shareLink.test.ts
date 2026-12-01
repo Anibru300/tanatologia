@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { buildBookingShareLink, nextPathForRole, sanitizeNextPath } from './shareLink'
+import { buildProfileShareLink, nextPathForRole, sanitizeNextPath } from './shareLink'
 
-describe('buildBookingShareLink', () => {
-  it('construye la liga con hash router y el parámetro del profesional', () => {
-    expect(buildBookingShareLink('abc-123', 'https://somos-calma.com', '/app/')).toBe(
-      'https://somos-calma.com/app/#/paciente/agendar?profesional=abc-123'
+describe('buildProfileShareLink', () => {
+  it('construye la liga pública del perfil con hash router', () => {
+    expect(buildProfileShareLink('abc-123', 'https://somos-calma.com', '/app/')).toBe(
+      'https://somos-calma.com/app/#/psicologo/abc-123'
     )
   })
 
   it('normaliza la base sin diagonal final', () => {
-    expect(buildBookingShareLink('x', 'https://somos-calma.com', '/app')).toBe(
-      'https://somos-calma.com/app/#/paciente/agendar?profesional=x'
+    expect(buildProfileShareLink('x', 'https://somos-calma.com', '/app')).toBe(
+      'https://somos-calma.com/app/#/psicologo/x'
     )
   })
 })

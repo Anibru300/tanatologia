@@ -18,7 +18,7 @@ import { Select } from '@/components/ui/Select'
 import { Badge } from '@/components/ui/Badge'
 import { AlertCircle, Check, Copy, Link2, Loader2, ShieldCheck } from 'lucide-react'
 import { normalizeMxPhone } from '@/lib/phone'
-import { buildBookingShareLink } from '@/lib/shareLink'
+import { buildProfileShareLink } from '@/lib/shareLink'
 
 const TITLE_OPTIONS = [
   { value: '', label: 'Selecciona una opción' },
@@ -215,7 +215,7 @@ export function ProfessionalProfile() {
   }
 
   const badge = VERIFICATION_BADGES[verificationStatus]
-  const shareLink = professionalProfileId ? buildBookingShareLink(professionalProfileId) : ''
+  const shareLink = professionalProfileId ? buildProfileShareLink(professionalProfileId) : ''
 
   const handleCopyLink = async () => {
     try {
@@ -264,8 +264,8 @@ export function ProfessionalProfile() {
                 Comparte tu perfil
               </CardTitle>
               <CardDescription>
-                Envía esta liga a tus pacientes: al abrirla podrán crear su cuenta (o entrar a la
-                suya) y agendar directamente contigo.
+                Envía esta liga a tus pacientes: al abrirla verán tu perfil público (foto, precios,
+                reseñas) con un botón para agendar directamente contigo.
               </CardDescription>
             </CardHeader>
             <CardContent>

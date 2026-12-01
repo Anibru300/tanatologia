@@ -12,6 +12,9 @@ export function RootLayout() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const isAuthPage = pathname === '/login' || pathname === '/register'
+  // En el perfil público del profesional el CTA "Agendar" es fijo abajo en
+  // móvil; el botón flotante "Salir rápido" lo taparía.
+  const isPublicProfilePage = pathname.startsWith('/psicologo/')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const navLinks = [
@@ -117,7 +120,7 @@ export function RootLayout() {
         <Outlet />
       </main>
 
-      {!isAuthPage && <QuickExitButton />}
+      {!isAuthPage && !isPublicProfilePage && <QuickExitButton />}
 
       {/* Aviso de instalación PWA en las pantallas de acceso (login/registro). */}
       {isAuthPage && <InstallAppBanner />}
