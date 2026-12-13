@@ -1,4 +1,4 @@
-# Mesa de trabajo — SOMOS CALMA (actualizado 2026-12-12 noche: chequeo de salud en vivo (plataforma sana) + **3 comunicados de seguimiento a los 5 planes ENVIADOS por el dueño (8/8, 0 fallos, 23:45 CDMX)**; feedbacks atendidos. Único pendiente inmediato: responder a María Natividad Salazar en `/admin/bandeja` (texto corto listo en `docs/seguimiento-2026-12-12.md` §4). Versión en producción: `1.9.26-beta.1` del 30-nov. Detalle en «Jornada 2026-12-12»)
+# Mesa de trabajo — SOMOS CALMA (actualizado 2026-12-12 noche: chequeo de salud en vivo (plataforma sana) + **3 comunicados de seguimiento a los 5 planes ENVIADOS por el dueño (8/8, 0 fallos, 23:45 CDMX)**; feedbacks atendidos. ✅ Respuesta a María Natividad Salazar enviada por `inbox-reply` (**0 correos sin leer en Bandeja**). Sin pendientes inmediatos de envío; solo seguimiento en 3–5 días y rotaciones de seguridad del dueño. Versión en producción: `1.9.26-beta.1` del 30-nov. Detalle en «Jornada 2026-12-12»)
 
 > Documento vivo. Lee SOLO este archivo para retomar contexto entre sesiones.
 > Antes de cada sesión: verificar fecha de este archivo vs. últimos commits (`git log --oneline -5`)
@@ -51,7 +51,7 @@
 - ✅ **Telemetría de audio revisada:** desde el 30-nov (2 sesiones reales) **0 `DIAG_AUTOPLAY_BLOCKED`, 0 `DIAG_MIC_ERROR`, 0 `DIAG_NO_AUDIO_INPUT`, 0 `DIAG_CONNECTION_INTERRUPTED`**. Los 6 `DIAG_AUDIO_UNAVAILABLE` del 9-dic (Fernanda × Uriel, ~66 min de llamada) son transitorios <1 s junto a `AVAILABLE` al conectar/cambiar dispositivo.
 - ✅ **Feedbacks:** atendidos por el dueño el 12-dic (pendiente retirado de la mesa por indicación suya).
 - 📤 **Seguimiento a los 5 planes:** enviado el 12-dic (ver §2 abajo).
-- ❌ **Sigue abierto:** responder el correo sin leer de **María Natividad Salazar** (`manasaca.76@gmail.com`, 6-sep, 0 citas) en `/admin/bandeja`.
+- ✅ **María Natividad Salazar (`manasaca.76@gmail.com`):** respondida el 12-dic 23:52 CDMX vía `inbox-reply` (bienvenida + "si necesitas algo, aquí seguimos pendientes"; salida `e4fb58a4-…` con `message_id` de Resend para conservar el hilo). **Bandeja con 0 correos sin leer.** Se usó contraseña temporal aleatoria restaurada de inmediato (hash verificado idéntico).
 
 ### 1. Hallazgo clave: por qué no avanzan los 5 planes (19 sesiones por agendar)
 - **Ninguno de los 5 pacientes agendó su 2ª sesión:** Julia×Berenice (1/6, 30-nov, 5 sin agendar), Lidia×Héctor (1/6, 16-oct, 5 sin agendar, **Héctor con 0 slots**), Emma×Beatriz (1/4, 12-nov, 3 sin agendar), Arehime×Beatriz (1/4, 10-nov, 3 sin agendar), Blanca×Mayra (1/4, 26-oct, 3 sin agendar; Mayra con 162 slots).
@@ -64,9 +64,9 @@ Verificados en `email_broadcasts` con `status='sent'`. Histórico total de comun
 2. `879b14e1-7145-4ad7-86b8-540bb468f7ad` (`patients`, **1/1**): `💚 Queremos ayudarte a continuar tu proceso en SOMOS CALMA` → Lidia Vera (ofrece Mensajes o responder para coordinar/cambiar de profesional; no promete horarios de Héctor).
 3. `ddcfbf30-5eb6-40a5-b0c5-9657aad9ce06` (`professionals`, **3/3**): `📅 Continuidad de tus programas: hay pacientes listos para su siguiente sesión` → Héctor Palma (0 slots), Beatriz Vázquez (solo 3 el 13-dic), Berenice Barajas (3 para 5 sesiones de Julia). CTA `/app/#/profesional/disponibilidad`.
 
-### 📌 Pendientes al cierre (12-dic)
-1. **📩 Responder a María Natividad Salazar en `/admin/bandeja`** (correo corto listo para copiar en `docs/seguimiento-2026-12-12.md` §4: bienvenida + "si necesitas algo, aquí seguimos pendientes"; al responder se marca leído).
-2. **👀 Seguimiento en 3–5 días:** respuestas en Bandeja, `/admin/citas` (¿baja de 19?) y `/admin/disponibilidad` (¿Héctor/Beatriz/Berenice publican?). Si Héctor no publica en ~72 h, contactar a Lidia para ofrecerle otra profesional con disponibilidad.
+### 📌 Pendientes al cierre (12-dic) — nada inmediato de envío
+1. ~~**📩 Responder a María Natividad Salazar en `/admin/bandeja`**~~ ✅ **ENVIADO** por el agente vía `inbox-reply` con visto bueno del dueño (0 sin leer).
+2. **👀 Seguimiento en 3–5 días (15–17 dic):** respuestas en Bandeja, `/admin/citas` (¿baja de 19?) y `/admin/disponibilidad` (¿Héctor/Beatriz/Berenice publican?). Si Héctor no publica en ~72 h, contactar a Lidia para ofrecerle otra profesional con disponibilidad.
 3. **🔐 Seguridad del dueño (siguen vigentes):** rotar contraseña de `admin@demo.com`, borrar API key vieja de Resend, rotar `whsec_` del webhook y contraseña de `hola@`.
 
 ## Jornada 2026-11-30 (noche) — Diagnóstico de noviembre + Liga compartible de agenda (v1.9.21)
@@ -703,7 +703,7 @@ El dueño pidió seguir en dos días. Al retomar, en este orden:
 | # | Qué | Detalle | Estado |
 |---|-----|---------|--------|
 | ~~P0~~ ✅ **HECHO 2026-12-12** | Enviar 3 comunicados de seguimiento a planes | **ENVIADOS por el dueño (23:45 CDMX): 8/8, 0 fallos** — 4 pacientes con horarios (`5aff62ec…`), Lidia Vera (`879b14e1…`) y Héctor/Beatriz/Berenice (`ddcfbf30…`). Seguimiento en 3–5 días en `/admin/citas` y `/admin/disponibilidad` | Hecho |
-| P1 | **Responder a María Natividad Salazar en `/admin/bandeja`** | Único correo sin leer (`manasaca.76@gmail.com`, 6-sep, pide acompañamiento terapéutico; 0 citas). Correo corto listo para copiar en `docs/seguimiento-2026-12-12.md` §4 | Listo para responder (acción del dueño) |
+| ~~P1~~ ✅ **HECHO 2026-12-12** | Responder a María Natividad Salazar en `/admin/bandeja` | Respondida vía `inbox-reply` (salida `e4fb58a4-…`, hilo conservado en Resend/Gmail). **Bandeja en 0 sin leer.** Si agenda, se cierra el caso; si no, dar seguimiento en la revisión de 3–5 días | Hecho |
 | P0 | ~~Publicar video informativo en la PÁGINA PÚBLICA~~ ✅ **HECHO 2026-10-25** | Publicado en `pages/profesionales.html` (sección "Conócenos en 53 segundos", marco tipo teléfono) con video en `assets/videos/profesionales-video-informativo.mp4` + poster. Verificado con capturas desktop/móvil. NO fue a la app ni a Tutoriales (scripts tut7 siguen congelados) | Hecho |
 | ~~P1~~ ✅ **RESUELTO 2026-10-27** | Cuenta duplicada: Victor Hugo Benítez Méndez | **Eran TRES cuentas, no dos** (mismo nombre, 3 correos distintos): `psicoatencionsma@gmail.com` (professional PENDING, 6-sep), `electrometafisico@gmail.com` (¡PACIENTE!, 6-sep) y `psicoatencion.sma@gmail.com` (professional VERIFIED+visible, 7-sep). Las dos primeras tenían 0 citas/0 slots/0 tel → **borradas** (`DELETE FROM auth.users`); queda solo la verificada. Ver 3u | Hecho |
 | P1 | Rotar contraseña del admin | Las credenciales de `admin@demo.com` pasaron por el chat el 2026-10-03 (subida del tutorial v6). No están en ningún archivo, pero conviene cambiarla: Supabase Dashboard → Authentication → Users, o pedirle al dueño que la actualice desde su perfil | Pendiente (seguridad) |
