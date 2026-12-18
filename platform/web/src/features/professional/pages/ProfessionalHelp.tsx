@@ -24,14 +24,14 @@ const faqs: { q: string; c: Category; k: string; a: React.ReactNode }[] = [
     c: 'Agenda',
     a: (
       <>
-        Ve a <Link to="/profesional/disponibilidad" className={linkStyle}>Disponibilidad</Link> y crea bloques de fecha y
-        hora específicos desde el calendario. Cada bloque equivale a una sesión de 60 minutos: el sistema evita que dos
-        citas se traslapen y los pacientes solo pueden agendar sobre horarios que ya publicaste. Puedes editar o eliminar
-        bloques futuros en cualquier momento; los que ya tienen cita confirmada no se pueden mover. En el video tutorial de
-        Agenda te lo mostramos paso a paso.
+        Ve a <Link to="/profesional/disponibilidad" className={linkStyle}>Disponibilidad</Link> y usa la tarjeta{' '}
+        <strong>Publicar varios horarios a la vez</strong> para elegir tus días, horario y pausa, y crear todas las
+        sesiones de 60 minutos de las próximas semanas en un solo paso. También puedes agregar o quitar horas sueltas
+        (o vaciar un día) desde el calendario. Tú publicas en tu hora local y cada paciente ve el horario convertido a
+        la hora de su ciudad; el sistema evita traslapes y las citas ya confirmadas no se ven afectadas.
       </>
     ),
-    k: 'disponibilidad horarios bloques calendario 60 minutos sesión publicar editar eliminar',
+    k: 'disponibilidad horarios bloques calendario 60 minutos sesión publicar varios generador semana zona horaria eliminar vaciar día',
   },
   {
     q: '¿Cómo me verifico para aparecer en el directorio?',

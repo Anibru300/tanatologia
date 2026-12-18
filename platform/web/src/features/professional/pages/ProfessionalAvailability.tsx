@@ -4,18 +4,23 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
+import { Badge } from '@/components/ui/Badge'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Clock, Plus, Trash2, ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
 import { getMyProfile } from '@/features/profiles/profilesService'
 import {
   getMyAvailability,
+  getBusyRanges,
   addSlot,
+  bulkAddSlots,
   deleteSlot,
+  deleteSlots,
   SLOT_DURATION_MINUTES,
   isOverlapError,
   type AvailabilitySlot,
 } from '@/features/availability/availabilityService'
+import { BulkAvailabilityGenerator } from '@/features/availability/BulkAvailabilityGenerator'
 import { getPendingAlertCount } from '@/features/appointments/availabilityAlertsService'
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] // semana inicia en lunes
@@ -50,9 +55,11 @@ export function ProfessionalAvailability() {
   const { user } = useAuth()
 
   const [slots, setSlots] = useState<AvailabilitySlot[]>([])
+  const [busyRanges, setBusyRanges] = useState<{ start: Date; end: Date }[]>([])
   const [loading, setLoading] = useState(true)
   const [actionPending, setActionPending] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<AvailabilitySlot | null>(null)
+  const [confirmClearDay, setConfirmClearDay] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [verificationStatus, setVerificationStatus] = useState<string | null>(null)
@@ -60,7 +67,7 @@ export function ProfessionalAvailability() {
 
   const today = startOfToday()
   const [viewMonth, setViewMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
-  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [selectedKey, setSelectedKey] = useState<string | null>(() => dateKey(today))
   const [newTime, setNewTime] = useState('09:00')
 
   // Slots agrupados por fecha local 'YYYY-MM-DD'.
@@ -77,6 +84,15 @@ export function ProfessionalAvailability() {
 
   const selectedSlots = selectedKey ? slotsByDate.get(selectedKey) || [] : []
 
+  const isSlotBusy = (slot: AvailabilitySlot): boolean => {
+    const start = new Date(slot.slot_start)
+    const end = new Date(slot.slot_end)
+    return busyRanges.some((b) => b.start < end && start < b.end)
+  }
+
+  const selectedFreeSlots = selectedSlots.filter((s) => !isSlotBusy(s))
+  const selectedBusyCount = selectedSlots.length - selectedFreeSlots.length
+
   useEffect(() => {
     if (!user) return
     getMyProfile(user.id)
@@ -85,6 +101,9 @@ export function ProfessionalAvailability() {
         // Pacientes que dejaron su correo en "Avísame cuando abra agenda" (039).
         if (professionalProfile) {
           getPendingAlertCount(professionalProfile.id).then(setWaitingPatients).catch(() => {})
+          const from = new Date()
+          const to = new Date(from.getTime() + 90 * 86_400_000)
+          getBusyRanges(professionalProfile.id, from, to).then(setBusyRanges).catch(() => {})
         }
       })
       .catch(() => {})
@@ -136,6 +155,54 @@ export function ProfessionalAvailability() {
       }
     } finally {
       setActionPending(false)
+    }
+  }
+
+  const handleBulkGenerate = async (starts: Date[]) => {
+    if (!user || starts.length === 0) return
+    setActionPending(true)
+    setError('')
+    setSuccess('')
+    try {
+      const { created, skipped } = await bulkAddSlots(user.id, starts)
+      const fresh = await getMyAvailability(user.id)
+      setSlots(fresh)
+      // Si el primer bloque cae en un mes futuro, llevamos el calendario ahí.
+      const firstMonth = new Date(starts[0].getFullYear(), starts[0].getMonth(), 1)
+      if (
+        firstMonth.getFullYear() !== viewMonth.getFullYear() ||
+        firstMonth.getMonth() !== viewMonth.getMonth()
+      ) {
+        setViewMonth(firstMonth)
+      }
+      setSuccess(
+        `¡Listo! Publicamos ${created} ${created === 1 ? 'horario nuevo' : 'horarios nuevos'}` +
+          (skipped > 0 ? ` (${skipped} se omitieron porque ya existían o estaban en el pasado).` : '.')
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al publicar los horarios')
+    } finally {
+      setActionPending(false)
+    }
+  }
+
+  const handleClearDay = async () => {
+    if (!selectedKey || selectedFreeSlots.length === 0) return
+    setActionPending(true)
+    setError('')
+    setSuccess('')
+    try {
+      const ids = new Set(selectedFreeSlots.map((s) => s.id))
+      await deleteSlots(Array.from(ids))
+      setSlots((prev) => prev.filter((s) => !ids.has(s.id)))
+      setSuccess(
+        `Se ${ids.size === 1 ? 'eliminó 1 horario' : `eliminaron ${ids.size} horarios`} del ${formatSelectedDate(selectedKey)}.`
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al vaciar el día')
+    } finally {
+      setActionPending(false)
+      setConfirmClearDay(false)
     }
   }
 
@@ -206,8 +273,9 @@ export function ProfessionalAvailability() {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-text mb-2">Disponibilidad</h1>
           <p className="text-text-light">
-            Elige un día en el calendario y agrega las horas en las que puedes atender.
-            Los pacientes solo podrán agendar en los horarios que publiques aquí.
+            Publica tu semana tipo en segundos con el generador de abajo, o elige un día en el
+            calendario para ajustar horas sueltas. Los pacientes solo podrán agendar en los horarios
+            que publiques aquí.
           </p>
         </div>
 
@@ -309,14 +377,30 @@ export function ProfessionalAvailability() {
           {/* Panel del día seleccionado */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg capitalize">
-                {selectedKey ? formatSelectedDate(selectedKey) : 'Selecciona un día'}
-              </CardTitle>
-              <CardDescription>
-                {selectedKey
-                  ? `Cada horario genera una sesión de ${SLOT_DURATION_MINUTES} minutos.`
-                  : 'Haz clic en un día del calendario para ver y agregar horarios.'}
-              </CardDescription>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <CardTitle className="text-lg capitalize">
+                    {selectedKey ? formatSelectedDate(selectedKey) : 'Selecciona un día'}
+                  </CardTitle>
+                  <CardDescription>
+                    {selectedKey
+                      ? `Cada horario genera una sesión de ${SLOT_DURATION_MINUTES} minutos.`
+                      : 'Haz clic en un día del calendario para ver y agregar horarios.'}
+                  </CardDescription>
+                </div>
+                {selectedKey && selectedFreeSlots.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-error-dark hover:bg-error/10 shrink-0 gap-1 px-2"
+                    disabled={actionPending}
+                    onClick={() => setConfirmClearDay(true)}
+                  >
+                    <Trash2 size={14} />
+                    Vaciar día
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent>
               {selectedKey && (
@@ -324,28 +408,35 @@ export function ProfessionalAvailability() {
                   {selectedSlots.length === 0 ? (
                     <p className="text-sm text-text-light">Aún no tienes horarios este día.</p>
                   ) : (
-                    <div className="space-y-2">
-                      {selectedSlots.map((slot) => (
-                        <div
-                          key={slot.id}
-                          className="flex items-center gap-3 p-3 bg-bg-alt rounded-sm"
-                        >
-                          <Clock size={16} className="text-primary shrink-0" />
-                          <span className="text-text font-medium flex-1">
-                            {formatTime(slot.slot_start)} – {formatTime(slot.slot_end)}
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-error-dark"
-                            disabled={actionPending}
-                            onClick={() => setConfirmDelete(slot)}
-                            aria-label={`Eliminar horario de ${formatTime(slot.slot_start)}`}
+                    <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                      {selectedSlots.map((slot) => {
+                        const busy = isSlotBusy(slot)
+                        return (
+                          <div
+                            key={slot.id}
+                            className="flex items-center gap-3 p-3 bg-bg-alt rounded-sm"
                           >
-                            <Trash2 size={16} />
-                          </Button>
-                        </div>
-                      ))}
+                            <Clock size={16} className="text-primary shrink-0" />
+                            <span className="text-text font-medium flex-1">
+                              {formatTime(slot.slot_start)} – {formatTime(slot.slot_end)}
+                            </span>
+                            {busy ? (
+                              <Badge variant="info">Ocupado</Badge>
+                            ) : (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-error-dark"
+                                disabled={actionPending}
+                                onClick={() => setConfirmDelete(slot)}
+                                aria-label={`Eliminar horario de ${formatTime(slot.slot_start)}`}
+                              >
+                                <Trash2 size={16} />
+                              </Button>
+                            )}
+                          </div>
+                        )
+                      })}
                     </div>
                   )}
 
@@ -371,7 +462,31 @@ export function ProfessionalAvailability() {
             </CardContent>
           </Card>
         </div>
+
+        <BulkAvailabilityGenerator
+          existingSlots={slots}
+          pending={actionPending}
+          onGenerate={handleBulkGenerate}
+        />
       </div>
+
+      <ConfirmDialog
+        open={confirmClearDay}
+        title="Vaciar día"
+        destructive
+        loading={actionPending}
+        message={
+          selectedKey
+            ? `¿Eliminar ${selectedFreeSlots.length === 1 ? 'el horario libre' : `los ${selectedFreeSlots.length} horarios libres`} del ${formatSelectedDate(selectedKey)}?` +
+              (selectedBusyCount > 0
+                ? ` ${selectedBusyCount === 1 ? 'El horario ocupado se conservará' : `Los ${selectedBusyCount} horarios ocupados se conservarán`} porque ya tiene cita.`
+                : '')
+            : ''
+        }
+        confirmLabel="Sí, vaciar día"
+        onConfirm={handleClearDay}
+        onCancel={() => setConfirmClearDay(false)}
+      />
 
       <ConfirmDialog
         open={confirmDelete !== null}

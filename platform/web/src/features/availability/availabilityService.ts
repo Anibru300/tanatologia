@@ -83,9 +83,70 @@ export async function addSlot(profileId: string, start: Date): Promise<Availabil
   return mapSlot(data as Record<string, unknown>)
 }
 
+/**
+ * Crea en lote bloques de SLOT_DURATION_MINUTES vía RPC (migración 042).
+ * La BD omite pasados, duplicados y traslapes en una sola transacción ACID.
+ */
+export async function bulkAddSlots(
+  profileId: string,
+  starts: Date[]
+): Promise<{ created: number; skipped: number }> {
+  const professionalProfileId = await getProfessionalProfileId(profileId)
+  if (!professionalProfileId) {
+    throw new Error('No se encontró tu perfil de profesional')
+  }
+  if (starts.length === 0) return { created: 0, skipped: 0 }
+
+  const { data, error } = await supabase.rpc('bulk_add_availability_slots', {
+    p_slot_starts: starts.map((d) => d.toISOString()),
+  })
+
+  if (error) {
+    throw friendlyError(error)
+  }
+
+  const result = (data ?? {}) as Record<string, unknown>
+  return {
+    created: Number(result.created ?? 0),
+    skipped: Number(result.skipped ?? 0),
+  }
+}
+
 /** Elimina un slot por id (RLS garantiza que solo el dueño pueda). */
 export async function deleteSlot(slotId: string): Promise<void> {
   const { error } = await supabase.from('availability_slots').delete().eq('id', slotId)
+  if (error) {
+    throw new Error(error.message)
+  }
+}
+
+/**
+ * Rangos ocupados (citas pending/confirmed) del profesional en un rango de fechas.
+ * Usa get_booked_slots (SECURITY DEFINER): expone solo horarios, sin datos del paciente.
+ */
+export async function getBusyRanges(
+  professionalProfileId: string,
+  from: Date,
+  to: Date
+): Promise<{ start: Date; end: Date }[]> {
+  const { data, error } = await supabase.rpc('get_booked_slots', {
+    p_professional_profile_id: professionalProfileId,
+    p_start: from.toISOString(),
+    p_end: to.toISOString(),
+  })
+  if (error) {
+    throw new Error(error.message)
+  }
+  return ((data || []) as Record<string, unknown>[]).map((row) => {
+    const start = new Date(String(row.scheduled_at))
+    return { start, end: new Date(start.getTime() + Number(row.duration_minutes) * 60 * 1000) }
+  })
+}
+
+/** Elimina varios slots en una sola llamada (RLS garantiza que solo el dueño pueda). */
+export async function deleteSlots(slotIds: string[]): Promise<void> {
+  if (slotIds.length === 0) return
+  const { error } = await supabase.from('availability_slots').delete().in('id', slotIds)
   if (error) {
     throw new Error(error.message)
   }
