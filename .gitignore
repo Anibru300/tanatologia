@@ -31,3 +31,12 @@ build/
 
 # Config local de agentes (ECC para Kimi Code — se reinstala con npx ecc-universal)
 .kimi-code/
+
+# Metadatos locales de Supabase CLI al correr `supabase db query --linked` desde la raíz
+/supabase/.temp/
+
+# Scripts one-off temporales locales
+.tmp-*
+
+# Videos originales fuera del sitio (1.3 GB, no se publican en el repo)
+VIDEOS TUTORIALES/
