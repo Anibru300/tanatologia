@@ -67,7 +67,18 @@
 
 ### 3. Higiene de git (punto 4)
 - **`.gitignore` actualizado:** se agregaron `/supabase/.temp/`, `.tmp-*` y `VIDEOS TUTORIALES/` (1.3 GB de originales que por diseño no van al repo). Los 3 scripts `platform/web/scripts/.tmp-*.mjs` se conservan en disco sin ensuciar `git status`. No hay usuarios de prueba huérfanos en Cloud.
-- **Decisión del dueño (20-dic):** (a) ✅ enviar recordatorio de especialidades a Yineli (hecho); (b) commit+push de `.gitignore` + `docs/mesa-de-trabajo.md`; `docs/plan-lanzamiento-membresia-2027.md` **queda solo local (untracked)** por ahora.
+- **Decisión del dueño (20-dic):** (a) ✅ enviar recordatorio de especialidades a Yineli (hecho); (b) commit+push de `.gitignore` + `docs/mesa-de-trabajo.md` (`471af64`); `docs/plan-lanzamiento-membresia-2027.md` **queda solo local (untracked)** por ahora.
+
+### 4. Punto 2 — Citas y planes en curso (chequeo 20-dic + correos 1-a-1 enviados)
+- **Ya no hay 0 citas futuras:** **Veronica Ruíz × Adriana López Olmos** (`program_6`, `f6171877…`) agendada para **23-dic 21:00 CDMX** (creada 19-dic 03:13 UTC, 1 min después de que Adriana publicó su slot). Su 1ª sesión (16-dic, `fbdd3167…`) tuvo **76 min reales de video** con ambas participantes y 0 bloqueos de audio.
+- **Los 5 planes originales siguen con 19 sesiones sin agendar** (causa raíz: pacientes sin reingresar + profesionales sin horarios):
+  - **Blanca × Mayra (1/4):** Mayra tiene 155 slots (libres desde 21-dic 18:00 CDMX), pero **Blanca no entra a la app desde el 26-oct**.
+  - **Lidia × Héctor (1/6):** **Héctor no entra desde el 16-oct** y tiene 0 slots; **Lidia tampoco entra desde el 16-oct** y no tiene teléfono.
+  - **Julia × Berenice (1/6):** Berenice sí entró el 15-dic pero dejó vencer sus slots (0 futuros); Julia no entra desde el 30-nov.
+  - **Emma y Arehime × Beatriz (1/4 c/u):** Beatriz tiene 0 slots futuros y no entra desde el 30-nov (>5 semanas sin sesión).
+- **✅ 4 correos 1-a-1 ENVIADOS (20-dic, con visto bueno del dueño, vía `admin-contact`):** Lidia (`c2f364b0…`: ofrece continuar con otra profesional verificada con horarios —Mayra, Lorena, Yineli— o coordinar con Héctor), Blanca (`90e3f50e…`: Mayra ya tiene horarios desde el 21-dic), Berenice (`9ba0b78d…`: renovar agenda con generador masivo para Julia) y Beatriz (`7252d41b…`: publicar horarios para Emma y Arehime). 4/4 `ok:true` + 4 notifs in-app `admin_message`; hash admin restaurado idéntico (`true`). Script: `.tools/review/enviar-seguimiento-planes-2026-12-20.mjs`.
+  - **WhatsApps de seguimiento (Isaias, Blanca, Beatriz, Héctor, Berenice):** NO se pueden automatizar hoy — Meta exige plantilla aprobada fuera de ventana 24 h (las 6 actuales son solo de citas) y Héctor/Berenice tienen `wa=false`. Se entregaron los 5 textos listos al dueño para envío manual desde el 477 125 0075. *Idea post-Beta:* plantilla de Utilidad `sc_seguimiento_plan` solo para usuarios con `whatsapp_opt_in=true`.
+- **🚨 Hallazgo Isaias × Mayra (`43ef0620…`, `program_6`, 19-dic 23:00 UTC):** Mayra le escribió al chat 21:33 UTC para confirmar y esperó ~30 min en la sala, pero **Isaias nunca entró** (0 joins suyos en `video_call_events`). Como la sala se destruyó 23:21 UTC (< `scheduled_at + 75 min`), el webhook no marcó `no_show` y el cron `auto-complete-past-appointments` la cerró como **`completed` a las 00:53 UTC** (descontó 1/6 y envió aviso de "sesión completada"). **Decisión del dueño:** dejar BD así y contactar a Isaias (`+52 553 838 2303`, `wa=true`, `isa.ara2327@gmail.com`) para reagendar. *Mejora futura post-Beta:* que salas con <2 participantes distintos no se auto-completen como sesión realizada.
 
 ## Jornada 2026-12-17 — Generador masivo de disponibilidad (v1.9.27-beta.1 + migración 042 en Cloud)
 
